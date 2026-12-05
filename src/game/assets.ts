@@ -32,8 +32,8 @@ export const DEFAULT_FACE_URL = toDataUrl(FACE_SVG);
 
 /** The faces every player starts with. The cartoon above is only a fallback if an image fails to load. */
 export const DEFAULT_FACES = [
-  { name: 'The Champ', src: champUrl },
-  { name: 'The Rival', src: rivalUrl },
+  { name: 'Bablu', src: champUrl },
+  { name: 'Tablu', src: rivalUrl },
 ];
 
 const GLOVE_BODY = `
