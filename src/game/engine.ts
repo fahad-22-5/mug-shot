@@ -19,18 +19,18 @@ export const ROUND_SECONDS = 60;
 const MIN_TARGETS = 3;
 const MAX_TARGETS = 8;
 const SECONDS_PER_EXTRA_TARGET = 8; // 3 targets at 0s ... 8 targets from 40s
-const MAX_SPEED_BOOST = 1.7; // speed multiplier climbs from 1x to 2.7x over the round
-const BASE_SPEED: [number, number] = [270, 400]; // px/s at the start of the round
-const GOLDEN_SPEED: [number, number] = [660, 760];
+// Faces are tossed up from below the ring and fall back down under gravity.
+const APEX_TIME: [number, number] = [0.8, 1.0]; // seconds from toss to the top of the arc, at the start
+const GOLDEN_APEX_TIME: [number, number] = [0.5, 0.62]; // golden faces are flicked up faster
+const MAX_SPEED_BOOST = 0.8; // the whole toss plays up to 1.8x faster by the end of the round
+const KNOCKBACK_GRAVITY = 1400; // px/s² pulling punched faces down as they fly off
+const TOSS_STAGGER = 0.35; // seconds between the opening tosses
 const COMBO_WINDOW = 1; // seconds between hits to keep a combo going
 const MAX_MULTIPLIER = 5;
 const HIT_POINTS = 10;
 const GOLDEN_POINTS = 50;
-const GOLDEN_LIFETIME = 5;
 const HIT_DURATION = 0.55; // how long a punched face flies before vanishing
 const HIT_STOP = 0.07; // tiny freeze on impact before knockback
-const POP_IN = 0.35;
-const LEAVE_DURATION = 0.35;
 const END_DELAY = 1.6; // "TIME!" banner before the end screen
 const TAU = Math.PI * 2;
 
@@ -78,7 +78,7 @@ export interface EngineEvents {
   onEnd(stats: RoundStats): void;
 }
 
-type TargetState = 'alive' | 'hit' | 'leaving' | 'gone';
+type TargetState = 'alive' | 'hit' | 'gone';
 
 interface Target {
   x: number;
@@ -91,9 +91,7 @@ interface Target {
   state: TargetState;
   timer: number;
   age: number;
-  popIn: boolean;
-  wobblePhase: number;
-  wobbleSpeed: number;
+  gravity: number; // px/s², chosen per toss so the arc peaks inside the ring
   rot: number;
   spin: number;
   squash: number;
@@ -261,7 +259,13 @@ export class PunchEngine {
 
   start(): void {
     window.addEventListener('resize', this.resize);
-    for (let i = 0; i < MIN_TARGETS; i++) this.targets.push(this.spawn(false, false));
+    // Opening tosses are staggered: each face waits in the wings, then gets thrown up.
+    for (let i = 0; i < MIN_TARGETS; i++) {
+      const t = this.spawn(false);
+      t.state = 'gone';
+      t.timer = 0.25 + i * TOSS_STAGGER;
+      this.targets.push(t);
+    }
     this.banner = { text: 'FIGHT!', color: '#ffe600', age: 0, life: 1.1 };
     this.emitHud();
     this.lastTs = performance.now();
@@ -329,7 +333,7 @@ export class PunchEngine {
     for (let i = order.length - 1; i >= 0; i--) {
       const t = order[i];
       if (t.state !== 'alive') continue;
-      if (Math.hypot(px - t.x, py - t.y) <= t.r * this.popScale(t) + slop) {
+      if (Math.hypot(px - t.x, py - t.y) <= t.r + slop) {
         this.punch(t, px, py);
         return;
       }
@@ -465,10 +469,10 @@ export class PunchEngine {
     const desired = Math.min(MAX_TARGETS, MIN_TARGETS + Math.floor(this.elapsed / SECONDS_PER_EXTRA_TARGET));
     let regular = 0;
     for (const t of this.targets) if (!t.golden) regular++;
-    if (regular < desired) this.targets.push(this.spawn(false, true));
+    if (regular < desired) this.targets.push(this.spawn(false));
 
     if (this.elapsed >= this.nextGoldenAt) {
-      if (!this.targets.some((t) => t.golden)) this.targets.push(this.spawn(true, true));
+      if (!this.targets.some((t) => t.golden)) this.targets.push(this.spawn(true));
       this.nextGoldenAt = this.elapsed + rand(7, 12);
     }
 
@@ -490,25 +494,28 @@ export class PunchEngine {
 
       switch (t.state) {
         case 'alive': {
-          t.x += t.vx * speedMul * dt;
-          t.y += t.vy * speedMul * dt;
-          t.rot = Math.sin(t.age * t.wobbleSpeed + t.wobblePhase) * 0.28;
-          // Bounce off the ropes, only when moving outward, so faces flying in from the crowd can enter.
+          // Projectile motion. speedMul plays the whole arc faster without changing its shape.
+          const k = dt * speedMul;
+          t.vy += t.gravity * k;
+          t.x += t.vx * k;
+          t.y += t.vy * k;
+          t.rot += t.spin * k;
+          // Side and top ropes still bounce (and wobble); the bottom is open so faces drop back out.
           const hitLeft = t.x - t.r < R.x0 && t.vx < 0;
           if (hitLeft || (t.x + t.r > R.x1 && t.vx > 0)) {
             this.ropes.push((hitLeft ? 3 : 1) as Side, t.y - R.y0, Math.abs(t.vx) * speedMul * 0.035);
-            t.vx = -t.vx;
+            t.vx = -t.vx * 0.8;
             this.bounceSquish(t, 0);
           }
-          const hitTop = t.y - t.r < R.y0 && t.vy < 0;
-          if (hitTop || (t.y + t.r > R.y1 && t.vy > 0)) {
-            this.ropes.push((hitTop ? 0 : 2) as Side, t.x - R.x0, Math.abs(t.vy) * speedMul * 0.035);
-            t.vy = -t.vy;
+          if (t.y - t.r < R.y0 && t.vy < 0) {
+            this.ropes.push(0, t.x - R.x0, Math.abs(t.vy) * speedMul * 0.035);
+            t.vy = -t.vy * 0.5;
             this.bounceSquish(t, Math.PI / 2);
           }
-          if (t.golden && t.age > GOLDEN_LIFETIME) {
-            t.state = 'leaving';
-            t.timer = 0;
+          // Fell out of the bottom unpunched: it gets tossed up again shortly.
+          if (t.vy > 0 && t.y - t.r > this.h) {
+            t.state = 'gone';
+            t.timer = t.golden ? 0 : rand(0.15, 0.5);
           }
           break;
         }
@@ -517,7 +524,7 @@ export class PunchEngine {
           if (t.timer > HIT_STOP) {
             const drag = Math.exp(-2.2 * dt);
             t.vx *= drag;
-            t.vy *= drag;
+            t.vy = t.vy * drag + KNOCKBACK_GRAVITY * dt;
             t.x += t.vx * dt;
             t.y += t.vy * dt;
             t.rot += t.spin * dt;
@@ -527,17 +534,6 @@ export class PunchEngine {
           if (t.timer >= HIT_DURATION) {
             t.state = 'gone';
             t.timer = t.golden ? 0 : rand(0.35, 0.8); // respawn delay
-          }
-          break;
-        }
-        case 'leaving': {
-          t.timer += dt;
-          t.x += t.vx * dt;
-          t.y += t.vy * dt;
-          t.scale = Math.max(0, 1 - t.timer / LEAVE_DURATION);
-          if (t.timer >= LEAVE_DURATION) {
-            t.state = 'gone';
-            t.timer = 0;
           }
           break;
         }
@@ -551,7 +547,7 @@ export class PunchEngine {
       const t = this.targets[i];
       if (t.state !== 'gone' || t.timer > 0) continue;
       if (t.golden || this.ended) this.targets.splice(i, 1);
-      else this.targets[i] = this.spawn(false, true); // respawn from a random edge
+      else this.targets[i] = this.spawn(false); // toss it up again from below
     }
   }
 
@@ -591,58 +587,41 @@ export class PunchEngine {
     }
   }
 
-  private spawn(golden: boolean, fromEdge: boolean): Target {
-    const { w, h } = this;
+  /** Plans a toss from below the ring: where it starts, how high it peaks, where it falls back out. */
+  private spawn(golden: boolean): Target {
+    const { h } = this;
     const R = this.layout.ropes;
     const r = golden ? 22 * this.sizeScale : rand(30, 60) * this.sizeScale;
-    let x: number;
-    let y: number;
-    if (fromEdge) {
-      // Fly in from the crowd, over the ropes.
-      switch (Math.floor(Math.random() * 4)) {
-        case 0:
-          x = rand(R.x0 + r, R.x1 - r);
-          y = -r;
-          break;
-        case 1:
-          x = w + r;
-          y = rand(R.y0 + r, R.y1 - r);
-          break;
-        case 2:
-          x = rand(R.x0 + r, R.x1 - r);
-          y = h + r;
-          break;
-        default:
-          x = -r;
-          y = rand(R.y0 + r, R.y1 - r);
-      }
-    } else {
-      x = rand(R.x0 + r, R.x1 - r);
-      y = rand(Math.max(R.y0, HUD_CLEARANCE) + r, R.y1 - r);
-    }
-    // Edge spawns aim at the middle of the ring so they always land inside it.
-    const rw = R.x1 - R.x0;
-    const rh = R.y1 - R.y0;
-    const angle = fromEdge
-      ? Math.atan2(rand(R.y0 + rh * 0.25, R.y0 + rh * 0.8) - y, rand(R.x0 + rw * 0.2, R.x0 + rw * 0.8) - x)
-      : rand(0, TAU);
-    const speed = golden ? rand(...GOLDEN_SPEED) : rand(...BASE_SPEED);
+    const x = rand(R.x0 + r, R.x1 - r);
+    const y = h + r; // just below the screen, under the bottom ropes
+
+    // Peak somewhere in the upper part of the ring, clear of the HUD (golden ones fly higher).
+    const top = Math.max(R.y0, HUD_CLEARANCE) + r;
+    const apexY = rand(top, Math.max(top, R.y0 + (R.y1 - R.y0) * (golden ? 0.3 : 0.5)));
+    const rise = y - apexY;
+
+    // From the rise and the time to reach the peak: gravity g = 2h/t², launch speed v = g·t.
+    const apexTime = golden ? rand(...GOLDEN_APEX_TIME) : rand(...APEX_TIME);
+    const gravity = (2 * rise) / (apexTime * apexTime);
+    const vy = -gravity * apexTime;
+
+    // Drift sideways so it falls back out somewhere else across the ring.
+    const fallTime = Math.sqrt((2 * (h + r * 2 - apexY)) / gravity);
+    const vx = (rand(R.x0 + r, R.x1 - r) - x) / (apexTime + fallTime);
     return {
       x,
       y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      vx,
+      vy,
       r,
+      gravity,
       face: golden ? Math.floor(Math.random() * this.sprites.length) : this.pickFace(),
       golden,
       state: 'alive',
       timer: 0,
       age: 0,
-      popIn: !fromEdge,
-      wobblePhase: rand(0, TAU),
-      wobbleSpeed: rand(1.5, 3),
-      rot: 0,
-      spin: 0,
+      rot: rand(-0.3, 0.3),
+      spin: rand(-1.5, 1.5),
       squash: 0,
       squashV: 0,
       squashAngle: 0,
@@ -661,10 +640,6 @@ export class PunchEngine {
     const candidates: number[] = [];
     counts.forEach((c, i) => c === min && candidates.push(i));
     return pick(candidates);
-  }
-
-  private popScale(t: Target): number {
-    return t.popIn && t.age < POP_IN ? Math.max(0, easeOutBack(t.age / POP_IN)) : 1;
   }
 
   /** Regular faces first, golden on top. */
@@ -726,7 +701,7 @@ export class PunchEngine {
 
   private drawTarget(t: Target): void {
     const { ctx } = this;
-    const scale = t.scale * this.popScale(t);
+    const scale = t.scale;
     if (scale <= 0.01 || t.alpha <= 0) return;
     const r = t.r;
 
@@ -772,6 +747,12 @@ export class PunchEngine {
     ctx.strokeStyle = '#111';
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
+    ctx.stroke();
+    // Faint light rim so the black outline still reads on the dark mat
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.beginPath();
+    ctx.arc(0, 0, r + lw / 2 + 1, 0, TAU);
     ctx.stroke();
 
     if (t.golden) {

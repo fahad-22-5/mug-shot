@@ -77,7 +77,6 @@ export default function StartScreen({
         <h1 className="title">
           Mug <span>Shot!</span>
         </h1>
-        <p className="tagline">Bop the faces. Chain the hits. Become legend.</p>
 
         <section
           className={`faces ${dragging ? 'is-dragging' : ''}`}

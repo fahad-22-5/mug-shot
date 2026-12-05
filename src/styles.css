@@ -1,11 +1,27 @@
 :root {
-  --ink: #111;
-  --paper: #fffdf4;
+  color-scheme: dark;
+
+  /* outlines + text */
+  --ink: #000;
+  --text: #f4efff;
+
+  /* dark surfaces, back to front */
+  --bg: #120c22;
+  --panel: #1e1633;
+  --card: #171029;
+  --surface: #2a2045;
+  --surface-hi: #3a2d60;
+  --dash: #7a68b5;
+
+  /* comic accents */
   --yellow: #ffd23f;
   --orange: #ff9f1c;
   --red: #ff3b3b;
   --blue: #2d7dff;
   --pink: #ff7ae0;
+  --purple: #7c4dff;
+  --focus: #8ab4ff;
+
   --comic: 'Bangers', Impact, 'Arial Black', sans-serif;
   --body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -24,8 +40,8 @@ body,
 body {
   font-family: var(--comic);
   letter-spacing: 0.04em;
-  color: var(--ink);
-  background: var(--yellow);
+  color: var(--text);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -51,14 +67,14 @@ button {
   /* clip (not just hidden) so the oversized sunburst can't make this box scrollable */
   overflow: hidden;
   overflow: clip;
-  background: radial-gradient(circle at 50% 45%, #fff27a 0%, var(--yellow) 45%, var(--orange) 100%);
+  background: radial-gradient(circle at 50% 45%, #2e1c58 0%, var(--bg) 50%, #06040c 100%);
 }
 
 .app::before {
   content: '';
   position: absolute;
   inset: -60%;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.24) 0deg 7deg, transparent 7deg 14deg);
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.035) 0deg 7deg, transparent 7deg 14deg);
   animation: spin 140s linear infinite;
   pointer-events: none;
 }
@@ -67,7 +83,7 @@ button {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(215, 30, 30, 0.28) 28%, transparent 31%);
+  background-image: radial-gradient(rgba(255, 59, 107, 0.18) 28%, transparent 31%);
   background-size: 14px 14px;
   -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 25%, #000 90%);
   mask-image: radial-gradient(circle at 50% 50%, transparent 25%, #000 90%);
@@ -100,10 +116,10 @@ button {
   align-items: center;
   gap: 16px;
   padding: 24px 20px 28px;
-  background: var(--paper);
+  background: var(--panel);
   border: 5px solid var(--ink);
   border-radius: 22px;
-  box-shadow: 10px 10px 0 var(--ink);
+  box-shadow: 10px 10px 0 var(--purple);
   transform: rotate(-1deg);
 }
 
@@ -121,7 +137,7 @@ button {
   color: #fff;
   -webkit-text-stroke: 3px var(--ink);
   paint-order: stroke fill;
-  text-shadow: 5px 5px 0 var(--ink);
+  text-shadow: 5px 5px 0 var(--purple);
   transform: rotate(-3deg);
 }
 
@@ -133,12 +149,6 @@ button {
   font-size: clamp(2.6rem, 12vw, 4rem);
 }
 
-.tagline {
-  margin: -4px 0 0;
-  font-size: 1.25rem;
-  text-align: center;
-}
-
 .small {
   font-family: var(--body);
   font-size: 0.9rem;
@@ -147,7 +157,7 @@ button {
 }
 
 .muted {
-  opacity: 0.7;
+  opacity: 0.65;
 }
 
 .error {
@@ -197,7 +207,7 @@ button {
 .btn:focus-visible,
 .icon-btn:focus-visible,
 .link-btn:focus-visible {
-  outline: 4px dashed var(--blue);
+  outline: 4px dashed var(--focus);
   outline-offset: 4px;
 }
 
@@ -211,9 +221,8 @@ button {
 }
 
 .btn-white {
-  background: #fff;
-  color: var(--ink);
-  text-shadow: none;
+  background: var(--surface-hi);
+  color: var(--text);
   width: 100%;
 }
 
@@ -223,12 +232,16 @@ button {
   width: 48px;
   height: 48px;
   font-size: 1.3rem;
-  background: #fff;
+  background: var(--surface);
   border: 4px solid var(--ink);
   border-radius: 12px;
   box-shadow: 0 4px 0 var(--ink);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+.icon-btn:hover {
+  background: var(--surface-hi);
 }
 
 .icon-btn:active {
@@ -242,6 +255,7 @@ button {
   font-family: var(--body);
   font-size: 0.9rem;
   letter-spacing: 0;
+  color: var(--focus);
   text-decoration: underline;
   background: none;
   border: 0;
@@ -260,14 +274,15 @@ button {
 .faces {
   width: 100%;
   padding: 12px;
-  background: #fff;
-  border: 4px dashed var(--ink);
+  background: var(--surface);
+  border: 4px dashed var(--dash);
   border-radius: 18px;
   transition: transform 0.12s, background 0.12s;
 }
 
 .faces.is-dragging {
-  background: #fff3b0;
+  background: var(--surface-hi);
+  border-color: var(--yellow);
   border-style: solid;
   transform: scale(1.02) rotate(1deg);
 }
@@ -311,7 +326,7 @@ button {
   gap: 6px;
   height: 100%;
   padding: 10px 6px 8px;
-  background: var(--paper);
+  background: var(--card);
   border: 3px solid var(--ink);
   border-radius: 14px;
   box-shadow: 3px 3px 0 var(--ink);
@@ -324,6 +339,7 @@ button {
   overflow: hidden;
   background: #fff;
   border: 4px solid var(--ink);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15);
 }
 
 .face-thumb img {
@@ -350,17 +366,21 @@ button {
   font-size: 1.05rem;
   letter-spacing: 0.03em;
   text-align: center;
-  color: var(--ink);
+  color: var(--text);
   background: transparent;
   border: 0;
-  border-bottom: 2px dashed rgba(17, 17, 17, 0.35);
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.3);
   border-radius: 0;
+}
+
+.face-name::placeholder {
+  color: rgba(255, 255, 255, 0.4);
 }
 
 .face-name:focus {
   outline: none;
-  border-bottom: 2px solid var(--blue);
-  background: #fff;
+  border-bottom: 2px solid var(--focus);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .face-remove {
@@ -389,7 +409,7 @@ button {
 }
 
 .face-remove:focus-visible {
-  outline: 3px dashed var(--blue);
+  outline: 3px dashed var(--focus);
   outline-offset: 2px;
 }
 
@@ -397,7 +417,8 @@ button {
   justify-content: center;
   min-height: 136px;
   font-size: 1.1rem;
-  background: #fff3b0;
+  background: var(--surface-hi);
+  border-color: var(--dash);
   border-style: dashed;
   box-shadow: none;
   cursor: pointer;
@@ -405,12 +426,12 @@ button {
 }
 
 .face-add:hover {
-  background: #ffe680;
+  background: #4a3a7a;
   transform: rotate(-2deg);
 }
 
 .face-add:focus-within {
-  outline: 4px dashed var(--blue);
+  outline: 4px dashed var(--focus);
   outline-offset: 3px;
 }
 
@@ -465,11 +486,11 @@ button {
   border: 3px solid var(--ink);
   border-radius: 12px;
   /* bar behind the row shows each face's share of the top score */
-  background: linear-gradient(90deg, #ffe680 var(--share, 0%), #fff var(--share, 0%));
+  background: linear-gradient(90deg, #5a3fa8 var(--share, 0%), var(--surface) var(--share, 0%));
 }
 
 .scorecard-row:first-child {
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--yellow);
 }
 
 .scorecard-rank {
@@ -505,7 +526,7 @@ button {
 
 .scorecard-points {
   font-size: 1.9rem;
-  color: var(--red);
+  color: var(--yellow);
   -webkit-text-stroke: 1px var(--ink);
 }
 
@@ -517,7 +538,7 @@ button {
   overflow: hidden;
   background: #fff;
   border: 6px solid var(--ink);
-  box-shadow: 5px 5px 0 var(--ink);
+  box-shadow: 5px 5px 0 var(--purple);
   animation: wobble 2.4s ease-in-out infinite;
 }
 
@@ -535,13 +556,14 @@ button {
 
 .best strong {
   font-weight: 400;
-  color: var(--red);
+  color: var(--yellow);
 }
 
 .rules {
   margin: 0;
   padding-left: 1.2em;
   width: 100%;
+  opacity: 0.85;
 }
 
 .rules li + li {
@@ -582,10 +604,10 @@ button {
 }
 
 .hud-box {
-  background: #fff;
+  background: var(--panel);
   border: 4px solid var(--ink);
   border-radius: 14px;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--purple);
   padding: 2px 14px 4px;
   text-align: center;
 }
@@ -600,12 +622,14 @@ button {
   display: block;
   font-size: 0.95rem;
   line-height: 1.2;
+  opacity: 0.75;
 }
 
 .hud-value {
   display: block;
   font-size: 2.1rem;
   line-height: 1;
+  color: var(--yellow);
 }
 
 .hud-timer {
@@ -617,6 +641,7 @@ button {
 .hud-timer.is-danger {
   color: #fff;
   background: var(--red);
+  box-shadow: 4px 4px 0 var(--ink);
   text-shadow: 2px 2px 0 var(--ink);
   animation: pulse 0.5s ease-in-out infinite alternate;
 }
@@ -672,8 +697,8 @@ button {
   z-index: 3;
   display: flex;
   padding: 16px;
-  background: rgba(17, 17, 17, 0.45);
-  backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
 }
 
 /* --------------------------------------------------------------- end screen */
@@ -742,12 +767,13 @@ button {
   color: var(--red);
   -webkit-text-stroke: 2px var(--ink);
   paint-order: stroke fill;
-  text-shadow: 4px 4px 0 var(--ink);
+  text-shadow: 4px 4px 0 var(--purple);
 }
 
 .verdict {
   margin-top: 6px;
   font-size: 1.3rem;
+  color: var(--yellow);
 }
 
 .stats {
@@ -760,7 +786,7 @@ button {
 
 .stats div {
   padding: 6px 10px 8px;
-  background: #fff;
+  background: var(--surface);
   border: 3px solid var(--ink);
   border-radius: 12px;
 }

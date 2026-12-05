@@ -7,7 +7,7 @@ import { COMIC_FONT } from './assets';
 const TAU = Math.PI * 2;
 
 export const ARENA_COLOR = '#1b1530';
-const MAT_COLOR = '#f3ead2';
+const MAT_COLOR = '#272040'; // dark canvas to match the dark theme
 const APRON_COLOR = '#d62839';
 const ROPE_COLORS = ['#e53935', '#ffffff', '#1e63d6']; // inner -> outer
 const PAD_COLORS = ['#e53935', '#fafafa', '#1e63d6', '#fafafa']; // TL red corner, TR, BR blue corner, BL
@@ -57,7 +57,7 @@ export function computeRingLayout(w: number, h: number): RingLayout {
 
 // ------------------------------------------------------------ static background
 
-/** Paints crowd, platform, mat and logo into an offscreen canvas at device resolution. */
+/** Paints crowd, platform and mat into an offscreen canvas at device resolution. */
 export function renderRingBackground(L: RingLayout, dpr: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(L.w * dpr));
@@ -112,7 +112,7 @@ export function renderRingBackground(L: RingLayout, dpr: number): HTMLCanvasElem
   g.beginPath();
   g.rect(mx0, my0, mw, mh);
   g.clip();
-  g.fillStyle = 'rgba(120, 90, 40, 0.07)';
+  g.fillStyle = 'rgba(255, 255, 255, 0.035)';
   const step = 12;
   for (let y = my0; y < my0 + mh; y += step) {
     const shift = (Math.round((y - my0) / step) % 2) * (step / 2);
@@ -124,19 +124,17 @@ export function renderRingBackground(L: RingLayout, dpr: number): HTMLCanvasElem
   }
   g.restore();
 
-  drawLogo(g, cx, cy, Math.min(R.x1 - R.x0, R.y1 - R.y0));
-
   // Soft shadow of the ropes on the mat, then a vignette toward the corners
-  g.strokeStyle = 'rgba(0, 0, 0, 0.12)';
+  g.strokeStyle = 'rgba(0, 0, 0, 0.3)';
   g.lineWidth = L.ropeWidth * 2;
   g.strokeRect(R.x0 + 4, R.y0 + 6, R.x1 - R.x0, R.y1 - R.y0);
   const vignette = g.createRadialGradient(cx, cy, Math.min(mw, mh) * 0.3, cx, cy, Math.hypot(mw, mh) * 0.6);
-  vignette.addColorStop(0, 'rgba(60, 40, 10, 0)');
-  vignette.addColorStop(1, 'rgba(60, 40, 10, 0.22)');
+  vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vignette.addColorStop(1, 'rgba(0, 0, 0, 0.4)');
   g.fillStyle = vignette;
   g.fillRect(mx0, my0, mw, mh);
   g.lineWidth = 3;
-  g.strokeStyle = 'rgba(17, 17, 17, 0.5)';
+  g.strokeStyle = 'rgba(0, 0, 0, 0.8)';
   g.strokeRect(mx0, my0, mw, mh);
 
   // Apron lettering, when there's room for it
@@ -183,31 +181,6 @@ function drawCrowd(g: CanvasRenderingContext2D, L: RingLayout): void {
   // Dim the crowd so the lit ring pops
   g.fillStyle = 'rgba(20, 14, 40, 0.45)';
   g.fillRect(0, 0, w, h);
-}
-
-function drawLogo(g: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
-  const r = clamp(size * 0.26, 50, 190);
-  g.save();
-  g.translate(cx, cy);
-  g.rotate(-0.08);
-  g.globalAlpha = 0.18;
-  g.fillStyle = APRON_COLOR;
-  g.beginPath();
-  g.arc(0, 0, r, 0, TAU);
-  g.fill();
-  g.globalAlpha = 0.35;
-  g.lineWidth = Math.max(3, r * 0.05);
-  g.strokeStyle = APRON_COLOR;
-  g.beginPath();
-  g.arc(0, 0, r * 0.86, 0, TAU);
-  g.stroke();
-  g.font = `${Math.round(r * 0.5)}px ${COMIC_FONT}`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = APRON_COLOR;
-  g.fillText('MUG', 0, -r * 0.2);
-  g.fillText('SHOT!', 0, r * 0.3);
-  g.restore();
 }
 
 // ---------------------------------------------------------------------- ropes

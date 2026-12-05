@@ -14,6 +14,20 @@ npm run preview    # serve the production build
 
 To try it on a phone on the same Wi-Fi: `npm run dev -- --host`, then open the "Network" URL it prints.
 
+## Google Analytics (optional)
+
+Off by default. To turn it on, copy `.env.example` to `.env.local` and set your GA4 Measurement ID:
+
+```bash
+VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX
+```
+
+Restart `npm run dev` (or rebuild) after changing it. When deploying, set the same variable in your host's
+environment settings, since `.env.local` is not committed. In `npm run dev`, events show up in GA's DebugView.
+
+Besides page views it sends `round_start`, `round_end` (score, punches, hits, accuracy, best combo, golden hits,
+new high score) and `faces_added` (how many). Face names and photos are never sent.
+
 ## How to play
 
 - You start with two cartoon faces. Add as many photos as you like (tap "+" or drag several in at once),
@@ -29,6 +43,7 @@ To try it on a phone on the same Wi-Fi: `npm run dev -- --host`, then open the "
 ```
 src/
   main.tsx                React entry
+  analytics.ts            Optional Google Analytics (GA4): loader + game events
   App.tsx                 Screen switching, face list (add / rename / remove), best score, mute
   styles.css              Comic look: Bangers font, sunburst + halftone background
   components/
@@ -39,7 +54,7 @@ src/
     MuteButton.tsx
   game/
     engine.ts             Game loop (requestAnimationFrame), physics, hit-testing, per-face scoring, effects, drawing
-    ring.ts               Boxing ring: crowd, apron, mat + logo (pre-rendered), wobbling ropes, corner posts, camera flashes
+    ring.ts               Boxing ring: crowd, apron, mat (pre-rendered), wobbling ropes, corner posts, camera flashes
     faces.ts              Face type, the default pair, names from filenames
     audio.ts              Web Audio synth: punch, whiff, golden ding, round bell
     assets.ts             Inline SVGs: two default cartoon faces, boxing-glove cursors

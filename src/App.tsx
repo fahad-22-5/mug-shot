@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import StartScreen from './components/StartScreen';
 import GameScreen from './components/GameScreen';
 import EndScreen from './components/EndScreen';
+import { trackEvent } from './analytics';
 import { audio } from './game/audio';
 import type { RoundStats } from './game/engine';
 import { defaultFaces, faceFromFile, type Face } from './game/faces';
@@ -41,6 +42,7 @@ export default function App() {
     const start = facesRef.current.length + 1;
     const added = files.map((file, i) => faceFromFile(file, start + i));
     setFaces((prev) => [...prev, ...added]);
+    trackEvent('faces_added', { count: added.length, total_faces: facesRef.current.length + added.length });
   }, []);
 
   const removeFace = useCallback((id: string) => {
@@ -64,6 +66,11 @@ export default function App() {
     audio.unlock(); // runs inside the click handler, so browsers allow sound
     setRound((r) => r + 1);
     setScreen('playing');
+    const current = facesRef.current;
+    trackEvent('round_start', {
+      face_count: current.length,
+      custom_faces: current.filter((f) => f.custom).length,
+    });
   }, []);
 
   const finishRound = useCallback(
@@ -75,6 +82,16 @@ export default function App() {
       }
       setResult({ stats, isNewBest });
       setScreen('end');
+      // Numbers only: face names stay on the device.
+      trackEvent('round_end', {
+        score: stats.score,
+        punches: stats.punches,
+        hits: stats.hits,
+        accuracy: stats.accuracy,
+        best_combo: stats.bestChain,
+        golden_hits: stats.goldenHits,
+        new_high_score: isNewBest,
+      });
     },
     [best],
   );
